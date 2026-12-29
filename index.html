@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aim Trainer</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #10151f;
+  color: white;
+  font-family: Tahoma, sans-serif;
+  text-align: center;
+}
+
+header {
+  padding: 22px;
+  background: #1d2736;
+}
+
+h1 {
+  color: #39e6a3;
+  font-size: 25px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  padding: 15px 5px;
+  gap: 8px;
+}
+
+.stat {
+  background: #253247;
+  border-radius: 12px;
+  padding: 12px 5px;
+  flex: 1;
+}
+
+.stat strong {
+  display: block;
+  color: #39e6a3;
+  font-size: 22px;
+  margin-top: 8px;
+}
+
+#arena {
+  width: 94%;
+  height: 55vh;
+  min-height: 300px;
+  max-height: 500px;
+  margin: 12px auto;
+  background: #192536;
+  border: 2px solid #39e6a3;
+  border-radius: 15px;
+  display: block;
+  touch-action: none;
+}
+
+button {
+  background: #39e6a3;
+  color: #10151f;
+  border: none;
+  padding: 15px 30px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: bold;
+  margin: 10px;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+#message {
+  color: #39e6a3;
+  padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🎯 AIM TRAINER</h1>
+  <p>تمرین دقت و سرعت نشانه‌گیری</p>
+</header>
+
+<div class="stats">
+  <div class="stat">
+    امتیاز
+    <strong id="score">0</strong>
+  </div>
+
+  <div class="stat">
+    زمان
+    <strong id="time">30</strong>
+  </div>
+
+  <div class="stat">
+    دقت
+    <strong id="accuracy">0%</strong>
+  </div>
+</div>
+
+<canvas id="arena"></canvas>
+
+<p id="message">برای شروع دکمه را لمس کن</p>
+
+<button id="start">شروع تمرین</button>
+
+<button id="reset">شروع مجدد</button>
+
+<script>
+const canvas = document.getElementById("arena");
+const ctx = canvas.getContext("2d");
+
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const accuracyEl = document.getElementById("accuracy");
+const message = document.getElementById("message");
+
+let score = 0;
+let hits = 0;
+let shots = 0;
+let time = 30;
+let running = false;
+let target = null;
+let timer = null;
+
+let width = 0;
+let height = 0;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+
+  width = rect.width;
+  height = rect.height;
+
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, width, height);
+
+  if (!target) return;
+
+  // رسم هدف تمرینی
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
+  ctx.fillStyle = "#ff405d";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, target.r * .65, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, target.r * .3, 0, Math.PI * 2);
+  ctx.fillStyle = "#ff405d";
+  ctx.fill();
+}
+
+function spawnTarget() {
+  const radius = 23;
+
+  target = {
+    x: radius + Math.random() * (width - radius * 2),
+    y: radius + Math.random() * (height - radius * 2),
+    r: radius
+  };
+
+  draw();
+}
+
+function updateStats() {
+  scoreEl.textContent = score;
+  timeEl.textContent = time;
+
+  const accuracy = shots === 0
+    ? 0
+    : Math.round((hits / shots) * 100);
+
+  accuracyEl.textContent = accuracy + "%";
+}
+
+function startGame() {
+  clearInterval(timer);
+
+  score = 0;
+  hits = 0;
+  shots = 0;
+  time = 30;
+  running = true;
+
+  updateStats();
+  spawnTarget();
+
+  message.textContent = "هدف را سریع لمس کن!";
+
+  timer = setInterval(() => {
+    time--;
+    updateStats();
+
+    if (time <= 0) {
+      endGame();
+    }
+  }, 1000);
+}
+
+function endGame() {
+  running = false;
+  clearInterval(timer);
+  target = null;
+  draw();
+
+  message.textContent =
+    "تمرین تمام شد! امتیاز شما: " + score;
+
+  updateStats();
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (!running || !target) return;
+
+  const rect = canvas.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  const dx = x - target.x;
+  const dy = y - target.y;
+
+  shots++;
+
+  if (Math.sqrt(dx * dx + dy * dy) <= target.r) {
+    hits++;
+    score += 10;
+    spawnTarget();
+  }
+
+  updateStats();
+});
+
+document.getElementById("start")
+  .addEventListener("click", startGame);
+
+document.getElementById("reset")
+  .addEventListener("click", startGame);
+
+window.addEventListener("resize", resize);
+
+resize();
+updateStats();
+</script>
+
+</body>
+</html>
