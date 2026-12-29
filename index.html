@@ -2,84 +2,102 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aim Trainer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIM TRAINER V2</title>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#10151f;
+ color:white;
+ font-family:Tahoma,sans-serif;
+ text-align:center;
 }
 
-body {
-  margin: 0;
-  background: #10151f;
-  color: white;
-  font-family: Tahoma, sans-serif;
-  text-align: center;
+header{
+ background:#1d2736;
+ padding:22px 10px;
 }
 
-header {
-  padding: 22px;
-  background: #1d2736;
+h1{color:#39e6a3}
+
+.panel{
+ display:flex;
+ gap:7px;
+ padding:12px 7px;
 }
 
-h1 {
-  color: #39e6a3;
-  font-size: 25px;
+.stat{
+ flex:1;
+ background:#26344c;
+ padding:12px 4px;
+ border-radius:12px;
 }
 
-.stats {
-  display: flex;
-  justify-content: space-around;
-  padding: 15px 5px;
-  gap: 8px;
+.stat strong{
+ display:block;
+ color:#39e6a3;
+ font-size:22px;
+ margin-top:9px;
 }
 
-.stat {
-  background: #253247;
-  border-radius: 12px;
-  padding: 12px 5px;
-  flex: 1;
+.controls{
+ padding:12px;
+ background:#192536;
+ margin:10px;
+ border-radius:14px;
 }
 
-.stat strong {
-  display: block;
-  color: #39e6a3;
-  font-size: 22px;
-  margin-top: 8px;
+select, input{
+ max-width:100%;
 }
 
-#arena {
-  width: 94%;
-  height: 55vh;
-  min-height: 300px;
-  max-height: 500px;
-  margin: 12px auto;
-  background: #192536;
-  border: 2px solid #39e6a3;
-  border-radius: 15px;
-  display: block;
-  touch-action: none;
+select{
+ background:#26344c;
+ color:white;
+ padding:12px;
+ border:1px solid #39e6a3;
+ border-radius:8px;
+ font-size:15px;
 }
 
-button {
-  background: #39e6a3;
-  color: #10151f;
-  border: none;
-  padding: 15px 30px;
-  border-radius: 12px;
-  font-size: 17px;
-  font-weight: bold;
-  margin: 10px;
+input[type=range]{
+ width:85%;
+ accent-color:#39e6a3;
 }
 
-button:active {
-  transform: scale(.96);
+#arena{
+ display:block;
+ width:94%;
+ height:52vh;
+ min-height:300px;
+ max-height:500px;
+ margin:12px auto;
+ border:2px solid #39e6a3;
+ border-radius:17px;
+ background:#192536;
+ touch-action:none;
 }
 
-#message {
-  color: #39e6a3;
-  padding: 10px;
+button{
+ background:#39e6a3;
+ color:#102019;
+ border:0;
+ border-radius:12px;
+ padding:15px 25px;
+ margin:7px;
+ font-size:16px;
+ font-weight:bold;
+}
+
+button:active{transform:scale(.96)}
+
+#message{
+ color:#39e6a3;
+ min-height:35px;
+ padding:10px;
 }
 </style>
 </head>
@@ -87,180 +105,310 @@ button:active {
 <body>
 
 <header>
-  <h1>🎯 AIM TRAINER</h1>
-  <p>تمرین دقت و سرعت نشانه‌گیری</p>
+<h1>🎯 AIM TRAINER V2</h1>
+<p>تمرین حرفه‌ای دقت و سرعت واکنش</p>
 </header>
 
-<div class="stats">
-  <div class="stat">
-    امتیاز
-    <strong id="score">0</strong>
-  </div>
+<div class="panel">
+ <div class="stat">
+  امتیاز
+  <strong id="score">0</strong>
+ </div>
 
-  <div class="stat">
-    زمان
-    <strong id="time">30</strong>
-  </div>
+ <div class="stat">
+  زمان
+  <strong id="time">30</strong>
+ </div>
 
-  <div class="stat">
-    دقت
-    <strong id="accuracy">0%</strong>
-  </div>
+ <div class="stat">
+  دقت
+  <strong id="accuracy">0%</strong>
+ </div>
+</div>
+
+<div class="panel">
+ <div class="stat">
+  بهترین رکورد
+  <strong id="best">0</strong>
+ </div>
+
+ <div class="stat">
+  تعداد اصابت
+  <strong id="hits">0</strong>
+ </div>
+</div>
+
+<div class="controls">
+ <p>⚡ انتخاب سطح سختی</p>
+
+ <select id="difficulty">
+  <option value="90">آسان</option>
+  <option value="160" selected>متوسط</option>
+  <option value="250">حرفه‌ای</option>
+ </select>
+
+ <p>🔴 اندازه هدف: <span id="sizeValue">22</span></p>
+
+ <input id="size" type="range"
+ min="12" max="35" value="22">
 </div>
 
 <canvas id="arena"></canvas>
 
-<p id="message">برای شروع دکمه را لمس کن</p>
+<p id="message">برای شروع تمرین دکمه را بزن</p>
 
 <button id="start">شروع تمرین</button>
 
-<button id="reset">شروع مجدد</button>
+<button id="restart">شروع مجدد</button>
 
 <script>
-const canvas = document.getElementById("arena");
-const ctx = canvas.getContext("2d");
+const canvas=document.getElementById("arena");
+const ctx=canvas.getContext("2d");
 
-const scoreEl = document.getElementById("score");
-const timeEl = document.getElementById("time");
-const accuracyEl = document.getElementById("accuracy");
-const message = document.getElementById("message");
+const $=id=>document.getElementById(id);
 
-let score = 0;
-let hits = 0;
-let shots = 0;
-let time = 30;
-let running = false;
-let target = null;
-let timer = null;
+let score=0;
+let hits=0;
+let shots=0;
+let time=30;
+let running=false;
+let target=null;
+let timer=null;
+let frame=null;
+let lastTime=0;
 
-let width = 0;
-let height = 0;
+let width=0;
+let height=0;
 
-function resize() {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
+let radius=22;
+let speed=160;
 
-  width = rect.width;
-  height = rect.height;
+let best=0;
 
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+try{
+ best=Number(localStorage.getItem("aimBest")||0);
+}catch(e){}
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+$("best").textContent=best;
 
-  draw();
+function resize(){
+ const rect=canvas.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
+
+ width=rect.width;
+ height=rect.height;
+
+ canvas.width=width*dpr;
+ canvas.height=height*dpr;
+
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+
+ if(target){
+  target.x=Math.max(radius,
+   Math.min(width-radius,target.x));
+  target.y=Math.max(radius,
+   Math.min(height-radius,target.y));
+ }
+
+ draw();
 }
 
-function draw() {
-  ctx.clearRect(0, 0, width, height);
+function newTarget(){
+ const angle=Math.random()*Math.PI*2;
 
-  if (!target) return;
-
-  // رسم هدف تمرینی
-  ctx.beginPath();
-  ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
-  ctx.fillStyle = "#ff405d";
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(target.x, target.y, target.r * .65, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(target.x, target.y, target.r * .3, 0, Math.PI * 2);
-  ctx.fillStyle = "#ff405d";
-  ctx.fill();
+ target={
+  x:radius+Math.random()*(width-radius*2),
+  y:radius+Math.random()*(height-radius*2),
+  vx:Math.cos(angle)*speed,
+  vy:Math.sin(angle)*speed,
+  r:radius
+ };
 }
 
-function spawnTarget() {
-  const radius = 23;
+function draw(){
+ ctx.clearRect(0,0,width,height);
 
-  target = {
-    x: radius + Math.random() * (width - radius * 2),
-    y: radius + Math.random() * (height - radius * 2),
-    r: radius
-  };
+ if(!target)return;
 
-  draw();
+ // حلقه بیرونی
+ ctx.beginPath();
+ ctx.arc(target.x,target.y,target.r,0,Math.PI*2);
+ ctx.fillStyle="#ff405d";
+ ctx.fill();
+
+ // حلقه سفید
+ ctx.beginPath();
+ ctx.arc(target.x,target.y,target.r*.65,0,Math.PI*2);
+ ctx.fillStyle="#ffffff";
+ ctx.fill();
+
+ // مرکز هدف
+ ctx.beginPath();
+ ctx.arc(target.x,target.y,target.r*.3,0,Math.PI*2);
+ ctx.fillStyle="#ff405d";
+ ctx.fill();
+
+ // نقطه مرکزی
+ ctx.beginPath();
+ ctx.arc(target.x,target.y,3,0,Math.PI*2);
+ ctx.fillStyle="#ffffff";
+ ctx.fill();
 }
 
-function updateStats() {
-  scoreEl.textContent = score;
-  timeEl.textContent = time;
+function updateStats(){
+ $("score").textContent=score;
+ $("time").textContent=time;
+ $("hits").textContent=hits;
 
-  const accuracy = shots === 0
-    ? 0
-    : Math.round((hits / shots) * 100);
+ const accuracy=shots?
+ Math.round(hits/shots*100):0;
 
-  accuracyEl.textContent = accuracy + "%";
+ $("accuracy").textContent=accuracy+"%";
 }
 
-function startGame() {
-  clearInterval(timer);
+function moveTarget(delta){
+ if(!target)return;
 
-  score = 0;
-  hits = 0;
-  shots = 0;
-  time = 30;
-  running = true;
+ target.x+=target.vx*delta;
+ target.y+=target.vy*delta;
 
+ if(target.x<radius){
+  target.x=radius;
+  target.vx=Math.abs(target.vx);
+ }
+
+ if(target.x>width-radius){
+  target.x=width-radius;
+  target.vx=-Math.abs(target.vx);
+ }
+
+ if(target.y<radius){
+  target.y=radius;
+  target.vy=Math.abs(target.vy);
+ }
+
+ if(target.y>height-radius){
+  target.y=height-radius;
+  target.vy=-Math.abs(target.vy);
+ }
+}
+
+function animate(timestamp){
+ if(!running)return;
+
+ if(!lastTime)lastTime=timestamp;
+
+ const delta=Math.min(
+  (timestamp-lastTime)/1000,.04
+ );
+
+ lastTime=timestamp;
+
+ moveTarget(delta);
+ draw();
+
+ frame=requestAnimationFrame(animate);
+}
+
+function startGame(){
+ clearInterval(timer);
+
+ if(frame)cancelAnimationFrame(frame);
+
+ score=0;
+ hits=0;
+ shots=0;
+ time=30;
+
+ speed=Number($("difficulty").value);
+ radius=Number($("size").value);
+
+ running=true;
+ lastTime=0;
+
+ updateStats();
+ newTarget();
+
+ $("message").textContent=
+ "هدف متحرک را لمس کن!";
+
+ frame=requestAnimationFrame(animate);
+
+ timer=setInterval(()=>{
+  if(!running)return;
+
+  time--;
   updateStats();
-  spawnTarget();
 
-  message.textContent = "هدف را سریع لمس کن!";
+  if(time<=0)endGame();
 
-  timer = setInterval(() => {
-    time--;
-    updateStats();
-
-    if (time <= 0) {
-      endGame();
-    }
-  }, 1000);
+ },1000);
 }
 
-function endGame() {
-  running = false;
-  clearInterval(timer);
-  target = null;
-  draw();
+function endGame(){
+ running=false;
 
-  message.textContent =
-    "تمرین تمام شد! امتیاز شما: " + score;
+ clearInterval(timer);
 
-  updateStats();
+ if(frame)cancelAnimationFrame(frame);
+
+ target=null;
+ draw();
+
+ if(score>best){
+  best=score;
+
+  try{
+   localStorage.setItem("aimBest",best);
+  }catch(e){}
+
+  $("message").textContent=
+   "🏆 رکورد جدید! امتیاز: "+score;
+ }else{
+  $("message").textContent=
+   "تمرین تمام شد! امتیاز: "+score;
+ }
+
+ $("best").textContent=best;
+
+ updateStats();
 }
 
-canvas.addEventListener("pointerdown", (event) => {
-  if (!running || !target) return;
+canvas.addEventListener("pointerdown",event=>{
+ if(!running||!target)return;
 
-  const rect = canvas.getBoundingClientRect();
+ const rect=canvas.getBoundingClientRect();
 
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
+ const x=event.clientX-rect.left;
+ const y=event.clientY-rect.top;
 
-  const dx = x - target.x;
-  const dy = y - target.y;
+ const dx=x-target.x;
+ const dy=y-target.y;
 
-  shots++;
+ shots++;
 
-  if (Math.sqrt(dx * dx + dy * dy) <= target.r) {
-    hits++;
-    score += 10;
-    spawnTarget();
-  }
+ if(Math.sqrt(dx*dx+dy*dy)<=target.r){
+  hits++;
+  score+=10;
+  newTarget();
+ }
 
-  updateStats();
+ updateStats();
 });
 
-document.getElementById("start")
-  .addEventListener("click", startGame);
+$("start").addEventListener("click",startGame);
+$("restart").addEventListener("click",startGame);
 
-document.getElementById("reset")
-  .addEventListener("click", startGame);
+$("size").addEventListener("input",()=>{
+ radius=Number($("size").value);
+ $("sizeValue").textContent=radius;
 
-window.addEventListener("resize", resize);
+ if(target){
+  target.r=radius;
+ }
+});
+
+window.addEventListener("resize",resize);
 
 resize();
 updateStats();
