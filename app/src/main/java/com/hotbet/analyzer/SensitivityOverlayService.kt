@@ -6,7 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -20,11 +19,11 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.content.pm.ServiceInfo
 
 class SensitivityOverlayService : Service() {
 
-    private lateinit var windowManager: WindowManager
-
+    private var windowManager: WindowManager? = null
     private var panel: LinearLayout? = null
     private var body: LinearLayout? = null
     private var valuesText: TextView? = null
@@ -32,7 +31,7 @@ class SensitivityOverlayService : Service() {
 
     private var currentProfile = "متعادل"
 
-    private data class Profile(
+    data class Profile(
         val camera: Int,
         val ads: Int,
         val firing: Int,
@@ -69,7 +68,7 @@ class SensitivityOverlayService : Service() {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(
                 this,
-                "ابتدا مجوز پنجره شناور را فعال کن",
+                "مجوز پنجره شناور فعال نیست",
                 Toast.LENGTH_LONG
             ).show()
 
@@ -78,18 +77,20 @@ class SensitivityOverlayService : Service() {
         }
 
         try {
-            createNotification()
+            createNotificationChannel()
+
+            val notification = buildNotification()
 
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(
                     NOTIFICATION_ID,
-                    buildNotification(),
+                    notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                 )
             } else {
                 startForeground(
                     NOTIFICATION_ID,
-                    buildNotification()
+                    notification
                 )
             }
 
@@ -98,7 +99,7 @@ class SensitivityOverlayService : Service() {
         } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "خطا در اجرای پنجره شناور: ${e.message}",
+                "خطای اجرای پنجره: ${e.message}",
                 Toast.LENGTH_LONG
             ).show()
 
@@ -108,7 +109,7 @@ class SensitivityOverlayService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun createNotification() {
+    private fun createNotificationChannel() {
 
         if (Build.VERSION.SDK_INT >= 26) {
 
@@ -142,8 +143,8 @@ class SensitivityOverlayService : Service() {
         )
 
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("AIM Sensitivity فعال است")
-            .setContentText("پنجره شناور آماده استفاده است")
+            .setContentTitle("AIM SENSITIVITY فعال است")
+            .setContentText("پنجره شناور تنظیم سنس فعال است")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -151,10 +152,12 @@ class SensitivityOverlayService : Service() {
     }
 
     private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
+        return (
+            value * resources.displayMetrics.density
+        ).toInt()
     }
 
-    private fun background(
+    private fun makeBackground(
         color: Int,
         stroke: Int = Color.TRANSPARENT
     ): GradientDrawable {
@@ -169,14 +172,14 @@ class SensitivityOverlayService : Service() {
         }
     }
 
-    private fun label(
-        text: String,
+    private fun makeLabel(
+        textValue: String,
         size: Float = 14f,
         color: Int = Color.WHITE
     ): TextView {
 
         return TextView(this).apply {
-            this.text = text
+            text = textValue
             textSize = size
             setTextColor(color)
             gravity = Gravity.CENTER
@@ -184,22 +187,28 @@ class SensitivityOverlayService : Service() {
         }
     }
 
-    private fun chip(
-        text: String,
+    private fun makeButton(
+        textValue: String,
         action: () -> Unit
     ): TextView {
 
         return TextView(this).apply {
-            this.text = text
+            text = textValue
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setPadding(dp(9), dp(10), dp(9), dp(10))
-            background = background(
-                Color.rgb(38, 55, 80),
-                Color.rgb(53, 230, 173)
+
+            setBackground(
+                makeBackground(
+                    Color.rgb(38, 55, 80),
+                    Color.rgb(53, 230, 173)
+                )
             )
-            setOnClickListener { action() }
+
+            setOnClickListener {
+                action()
+            }
         }
     }
 
@@ -207,15 +216,21 @@ class SensitivityOverlayService : Service() {
 
         if (panel != null) return
 
-        windowManager =
-            getSystemService(WINDOW_SERVICE) as WindowManager
+        val wm = getSystemService(WINDOW_SERVICE)
+            as WindowManager
+
+        windowManager = wm
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = background(
-                Color.rgb(16, 25, 40),
-                Color.rgb(53, 230, 173)
+
+            setBackground(
+                makeBackground(
+                    Color.rgb(16, 25, 40),
+                    Color.rgb(53, 230, 173)
+                )
             )
+
             setPadding(dp(8), dp(8), dp(8), dp(8))
             elevation = dp(10).toFloat()
         }
@@ -223,12 +238,15 @@ class SensitivityOverlayService : Service() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = background(
-                Color.rgb(29, 48, 69)
+
+            setBackground(
+                makeBackground(
+                    Color.rgb(29, 48, 69)
+                )
             )
         }
 
-        val title = label(
+        val title = makeLabel(
             "🎯 AIM SENS",
             16f,
             Color.rgb(53, 230, 173)
@@ -243,9 +261,11 @@ class SensitivityOverlayService : Service() {
             )
         )
 
-        val minimize = chip("−") {
-            body?.visibility =
-                if (body?.visibility == View.VISIBLE)
+        val minimize = makeButton("−") {
+            val content = body
+
+            content?.visibility =
+                if (content.visibility == View.VISIBLE)
                     View.GONE
                 else
                     View.VISIBLE
@@ -259,7 +279,7 @@ class SensitivityOverlayService : Service() {
             )
         )
 
-        val close = chip("×") {
+        val close = makeButton("×") {
             stopSelf()
         }
 
@@ -273,26 +293,28 @@ class SensitivityOverlayService : Service() {
 
         root.addView(header)
 
-        body = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(4), dp(8), dp(4), dp(4))
         }
 
-        body!!.addView(
-            label(
+        body = content
+
+        content.addView(
+            makeLabel(
                 "پروفایل پیشنهادی",
                 14f,
                 Color.rgb(53, 230, 173)
             )
         )
 
-        valuesText = label(
+        valuesText = makeLabel(
             "",
             13f,
             Color.WHITE
         )
 
-        body!!.addView(valuesText)
+        content.addView(valuesText)
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -301,7 +323,7 @@ class SensitivityOverlayService : Service() {
 
         listOf("دقیق", "متعادل", "سریع").forEach { name ->
 
-            val button = chip(name) {
+            val button = makeButton(name) {
                 selectProfile(name)
             }
 
@@ -312,25 +334,29 @@ class SensitivityOverlayService : Service() {
                     dp(42),
                     1f
                 ).apply {
-                    setMargins(dp(2), dp(5), dp(2), dp(5))
+                    setMargins(
+                        dp(2),
+                        dp(5),
+                        dp(2),
+                        dp(5)
+                    )
                 }
             )
         }
 
-        body!!.addView(row)
+        content.addView(row)
 
-        body!!.addView(
-            label(
-                "این اعداد نقطه شروع هستند؛ " +
-                    "آنها را دستی در تنظیمات بازی وارد کن.",
+        content.addView(
+            makeLabel(
+                "اعداد نمونه هستند؛ برای شروع دستی در بازی وارد کن.",
                 10f,
                 Color.LTGRAY
             )
         )
 
-        root.addView(body)
+        root.addView(content)
 
-        layoutParams = WindowManager.LayoutParams(
+        val params = WindowManager.LayoutParams(
             dp(285),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -343,10 +369,12 @@ class SensitivityOverlayService : Service() {
             y = dp(140)
         }
 
+        layoutParams = params
+
         enableDrag(title)
 
         try {
-            windowManager.addView(root, layoutParams)
+            wm.addView(root, params)
             panel = root
             selectProfile(currentProfile)
 
@@ -371,16 +399,16 @@ class SensitivityOverlayService : Service() {
         valuesText?.text =
             "دوربین: ${profile.camera}\n" +
             "ADS: ${profile.ads}\n" +
-            "حساسیت هنگام شلیک: ${profile.firing}\n" +
+            "حساسیت شلیک: ${profile.firing}\n" +
             "ژیروسکوپ: ${profile.gyro}"
-
     }
 
     private fun enableDrag(view: View) {
 
         view.setOnTouchListener { _, event ->
 
-            val params = layoutParams ?: return@setOnTouchListener false
+            val params = layoutParams
+                ?: return@setOnTouchListener false
 
             when (event.action) {
 
@@ -400,17 +428,25 @@ class SensitivityOverlayService : Service() {
                     params.y = initialY +
                         (event.rawY - initialTouchY).toInt()
 
-                    try {
-                        windowManager.updateViewLayout(
-                            panel,
-                            params
-                        )
-                    } catch (_: Exception) {}
+                    val activePanel = panel
+                    val wm = windowManager
+
+                    if (activePanel != null && wm != null) {
+                        try {
+                            wm.updateViewLayout(
+                                activePanel,
+                                params
+                            )
+                        } catch (_: Exception) {}
+                    }
 
                     true
                 }
 
-                else -> true
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> true
+
+                else -> false
             }
         }
     }
@@ -423,20 +459,19 @@ class SensitivityOverlayService : Service() {
     override fun onDestroy() {
 
         try {
-            panel?.let {
-                windowManager.removeView(it)
+            val activePanel = panel
+
+            if (activePanel != null) {
+                windowManager?.removeView(activePanel)
             }
         } catch (_: Exception) {}
 
         panel = null
         body = null
+        valuesText = null
+        layoutParams = null
 
-        if (Build.VERSION.SDK_INT >= 24) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        } else {
-            @Suppress("DEPRECATION")
-            stopForeground(true)
-        }
+        stopForeground(STOP_FOREGROUND_REMOVE)
 
         super.onDestroy()
     }
